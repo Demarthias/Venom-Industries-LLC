@@ -646,7 +646,10 @@
   var STRIPE_PUBLISHABLE_KEY = 'pk_live_51THqBmRjzw2rPpuqD0dWBbt4VT2WW9HqwQoff7vAxlK6xXrlUISv3N6vjDtWvXwUUAW8XtFzaB52AX9KnG5lJIZz00UsypGFih';
   // ───────────────────────────────────────────────────────────────────
 
-  var stripe = Stripe(STRIPE_PUBLISHABLE_KEY);
+  // js.stripe.com is often blocked by content blockers. Calling Stripe() when it
+  // isn't loaded would throw and abort this whole script, so the button would do
+  // nothing and nothing would be logged. Defer the failure to the click instead.
+  var stripe = typeof Stripe === 'function' ? Stripe(STRIPE_PUBLISHABLE_KEY) : null;
   var embeddedCheckoutInstance = null;
 
   var PLANS = {
@@ -731,11 +734,17 @@
         if (id) return id;
       } catch (e) {}
     }
-    // Fallback: persistent anonymous id, survives reloads on this browser
-    var stored = localStorage.getItem('vi_ref_id');
-    if (stored) return stored;
-    var generated = 'anon_' + crypto.randomUUID();
-    localStorage.setItem('vi_ref_id', generated);
+    // Fallback: persistent anonymous id, survives reloads on this browser.
+    // localStorage throws in some locked-down browsers; an unpersisted id still
+    // lets checkout proceed.
+    try {
+      var stored = localStorage.getItem('vi_ref_id');
+      if (stored) return stored;
+    } catch (e) {}
+    var generated = 'anon_' + (window.crypto && crypto.randomUUID
+      ? crypto.randomUUID()
+      : Date.now().toString(36) + Math.random().toString(36).slice(2));
+    try { localStorage.setItem('vi_ref_id', generated); } catch (e) {}
     return generated;
   }
 
@@ -771,6 +780,14 @@
 
   changePlanBtn.addEventListener('click', showChooserView);
 
+  function failCheckout(attempt, err) {
+    console.error('[checkout]', err);
+    if (attempt !== checkoutAttempt) return;
+    showChooserView();
+    if (window.posthog) posthog.capture('checkout_failed', { plan: selectedPlan, error: String(err && err.message || err) });
+    alert('Something went wrong starting checkout. Please try again, or email venomindys@gmail.com.');
+  }
+
   btn.addEventListener('click', function () {
     if (btn.dataset.loading === '1') return;
     btn.dataset.loading = '1';
@@ -779,6 +796,19 @@
     btn.style.cursor = 'default';
 
     var attempt = ++checkoutAttempt;
+
+    // Anything that throws before fetch() never reaches the promise .catch
+    // below, which would strand the button on "Loading checkout…" with no
+    // checkout_failed event. Route those through the same failure path.
+    try {
+      if (!stripe) throw new Error('Stripe.js not loaded (blocked?)');
+      startCheckout(attempt);
+    } catch (err) {
+      failCheckout(attempt, err);
+    }
+  });
+
+  function startCheckout(attempt) {
     var clientReferenceId = getClientReferenceId();
 
     // checkout_begin itself is fired server-side, after the Stripe session
@@ -831,17 +861,9 @@
         });
       })
       .catch(function (err) {
-        console.error('[checkout]', err);
-        if (attempt !== checkoutAttempt) return;
-        showChooserView();
-        btn.dataset.loading = '';
-        btn.textContent = originalText;
-        btn.style.opacity = '';
-        btn.style.cursor = '';
-        if (window.posthog) posthog.capture('checkout_failed', { plan: selectedPlan, error: String(err && err.message || err) });
-        alert('Something went wrong starting checkout. Please try again, or email venomindys@gmail.com.');
+        failCheckout(attempt, err);
       });
-  });
+  }
 })();
 </script>
 
