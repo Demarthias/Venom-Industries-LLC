@@ -62,6 +62,7 @@
     <ul>
         <li><strong>Client ID:</strong> a random token generated on your device when you first install the extension, used as an analytics identifier.</li>
         <li><strong>Product events:</strong> for example when you open the popup, run a scan, click an upgrade link, or export results. Some of these events include the domain name of the site you scanned (e.g. "example.com") so we can measure detection quality and usage patterns.</li>
+        <li><strong>IP address &amp; approximate location:</strong> our analytics provider receives your IP address when the extension sends an event, and derives an approximate location from it &mdash; country, region, city, postal code and approximate coordinates. This is city-level at best, we do not use it to identify you individually, and the extension never requests or reads your device's GPS location.</li>
         <li><strong>Account linkage:</strong> if you activate a trial or license, your email address is associated with your Client ID in our analytics system (via a PostHog "identify" call), and is also included directly on trial/license activation events. From that point on, your usage data is tied to your email address and is <strong>not anonymous</strong>.</li>
     </ul>
     <p>If you never activate a trial or license, your Client ID and associated scan/usage events are not linked to an email address or other directly identifying information, though they are best described as <strong>pseudonymous</strong> (tied to a persistent device-level identifier) rather than fully anonymous.</p>
@@ -88,7 +89,7 @@
 
     <h2>3. Third-Party Service Providers</h2>
     <ul>
-        <li><strong>PostHog</strong> (posthog.com, routed via our own domain <code>api.venom-industries.com</code>) — receives Client ID, product usage events, scanned domain names, and, after activation, your email address. <a href="https://posthog.com/privacy" target="_blank">PostHog Privacy Policy</a>.</li>
+        <li><strong>PostHog</strong> (posthog.com, routed via our own domain <code>api.venom-industries.com</code>) — receives Client ID, product usage events, scanned domain names, your IP address and the approximate location derived from it, and, after activation, your email address. <a href="https://posthog.com/privacy" target="_blank">PostHog Privacy Policy</a>.</li>
         <li><strong>Cloudflare Workers</strong> (our licensing/analytics backend) — processes license validation requests, trial signups, and duplicate usage/event data. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank">Cloudflare Privacy Policy</a>.</li>
         <li><strong>Stripe</strong> — processes subscription payments. Your email may be pre-filled into the Stripe checkout link. We do not receive or store your full card number. <a href="https://stripe.com/privacy" target="_blank">Stripe Privacy Policy</a>.</li>
         <li><strong>Email delivery provider</strong> — used to send license keys, trial keys, and marketing/follow-up emails.</li>
